@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>القرآن الكريم | نور الإسلام</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Amiri:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Cairo', sans-serif; background: #f5f7fa; color: #1e2a3a; padding-bottom: 30px; }
+        body.dark-mode { background: #12181B; color: #e0e0e0; }
+        body.dark-mode .card, body.dark-mode .surah-card { background: #1e2a3a; color: #e0e0e0; }
+        header { background: linear-gradient(145deg, #0a5e3a 0%, #0e7a4b 100%); color: white; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100; }
+        .logo h1 { font-family: 'Amiri', serif; font-size: 1.8rem; }
+        .container { max-width: 1200px; margin: 20px auto; padding: 0 15px; }
+        .section-title { color: #0a5e3a; border-bottom: 2px solid #0a5e3a; padding-bottom: 10px; margin: 20px 0; }
+        .surah-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 15px; margin-bottom: 30px; }
+        .surah-card { background: white; padding: 15px; border-radius: 15px; text-align: center; cursor: pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.05); transition: 0.2s; }
+        .surah-card:hover { transform: translateY(-3px); background: #0a5e3a; color: white; }
+        .surah-number { font-size: 0.8rem; opacity: 0.8; }
+        .surah-name { font-weight: bold; margin: 5px 0; }
+        .surah-english { font-size: 0.8rem; }
+        .quran-viewer { background: white; border-radius: 20px; padding: 25px; margin-top: 20px; display: none; }
+        body.dark-mode .quran-viewer { background: #1e2a3a; }
+        .ayah-text { font-family: 'Amiri', serif; font-size: 1.8rem; line-height: 2.5; text-align: justify; margin: 20px 0; }
+        .reciter-select { padding: 10px; border-radius: 30px; margin: 15px 0; width: 250px; }
+        .audio-player { width: 100%; margin: 20px 0; }
+        .back-btn { background: #0a5e3a; color: white; border: none; padding: 10px 25px; border-radius: 30px; cursor: pointer; margin-bottom: 20px; }
+    </style>
+</head>
+<body>
+<header>
+    <div style="display: flex; align-items: center; gap: 15px;">
+        <a href="index.html" style="color:white; text-decoration:none;"><i class="fas fa-arrow-right"></i> الرئيسية</a>
+        <div class="logo"><h1>📖 القرآن الكريم</h1></div>
+    </div>
+    <i class="fas fa-adjust" onclick="toggleDarkMode()" style="cursor:pointer; font-size:1.5rem;"></i>
+</header>
+
+<div class="container">
+    <div class="section-title"><h2>فهرس السور (114 سورة)</h2></div>
+    <div class="surah-grid" id="surahList"></div>
+    
+    <div id="surahViewer" class="quran-viewer">
+        <button class="back-btn" onclick="hideSurahViewer()"><i class="fas fa-arrow-right"></i> العودة للفهرس</button>
+        <h2 id="viewerTitle"></h2>
+        <select id="reciterSelect" class="reciter-select" onchange="changeReciter()">
+            <option value="ar.abdurrahmaansudais">الشيخ عبدالرحمن السديس</option>
+            <option value="ar.abdulsamad">الشيخ عبدالباسط عبدالصمد</option>
+            <option value="ar.ahmedajamy">الشيخ أحمد العجمي</option>
+            <option value="ar.misharyalafasy">الشيخ مشاري العفاسي</option>
+            <option value="ar.mahermuaiqly">الشيخ ماهر المعيقلي</option>
+        </select>
+        <audio id="quranAudio" class="audio-player" controls></audio>
+        <div id="ayahsContainer" class="ayah-text"></div>
+    </div>
+</div>
+
+<script>
+    let currentSurah = 1;
+    let currentReciter = 'ar.abdurrahmaansudais';
+    let surahNames = [];
+    
+    // تحميل أسماء السور
+    async function loadSurahNames() {
+        try {
+            let res = await fetch('https://api.alquran.cloud/v1/surah');
+            let data = await res.json();
+            surahNames = data.data;
+            renderSurahGrid();
+        } catch(e) { console.error(e); }
+    }
+    
+    function renderSurahGrid() {
+        let html = '';
+        for(let i=1; i<=114; i++) {
+            let name = surahNames[i-1]?.name || `سورة ${i}`;
+            let enName = surahNames[i-1]?.englishName || '';
+            html += `<div class="surah-card" onclick="loadSurah(${i})">
+                <div class="surah-number">${i}</div>
+                <div class="surah-name">${name}</div>
+                <div class="surah-english">${enName}</div>
+            </div>`;
+        }
+        document.getElementById('surahList').innerHTML = html;
+    }
+    
+    async function loadSurah(number) {
+        currentSurah = number;
+        try {
+            let res = await fetch(`https://api.alquran.cloud/v1/surah/${number}`);
+            let data = await res.json();
+            let ayahs = data.data.ayahs;
+            let html = '';
+            ayahs.forEach(ayah => {
+                html += `<span id="ayah-${ayah.numberInSurah}">${ayah.text}</span> <span style="font-size:1rem; margin:0 5px;">﴿${ayah.numberInSurah}﴾</span> `;
+            });
+            document.getElementById('ayahsContainer').innerHTML = html;
+            document.getElementById('viewerTitle').innerText = `سورة ${data.data.englishName} - ${data.data.name}`;
+            document.getElementById('surahViewer').style.display = 'block';
+            document.getElementById('surahList').style.display = 'none';
+            
+            // تحميل الصوت
+            loadAudio();
+        } catch(e) { console.error(e); }
+    }
+    
+    function loadAudio() {
+        let audio = document.getElementById('quranAudio');
+        audio.src = `https://cdn.islamic.network/quran/audio/128/${currentReciter}/${currentSurah}.mp3`;
+        audio.load();
+    }
+    
+    function changeReciter() {
+        currentReciter = document.getElementById('reciterSelect').value;
+        loadAudio();
+    }
+    
+    function hideSurahViewer() {
+        document.getElementById('surahViewer').style.display = 'none';
+        document.getElementById('surahList').style.display = 'grid';
+    }
+    
+    function toggleDarkMode() {
+        document.body.classList.toggle('dark-mode');
+        localStorage.setItem('darkMode', document.body.classList.contains('dark-mode'));
+    }
+    
+    window.onload = function() {
+        if(localStorage.getItem('darkMode') === 'true') document.body.classList.add('dark-mode');
+        loadSurahNames();
+    };
+</script>
+</body>
+</html>
+</html>

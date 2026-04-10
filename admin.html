@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة التحكم | نور الإسلام</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Cairo', sans-serif; background: #0f1419; color: #e0e0e0; padding: 20px; min-height: 100vh; }
+        .admin-container { max-width: 1400px; margin: 0 auto; }
+        
+        /* Header */
+        .admin-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; padding-bottom: 20px; border-bottom: 2px solid #0a5e3a; }
+        .admin-header h1 { color: #FFD700; font-size: 2rem; display: flex; align-items: center; gap: 15px; }
+        .admin-header h1 i { color: #0a5e3a; }
+        .admin-actions { display: flex; gap: 15px; }
+        .btn { padding: 10px 20px; border-radius: 30px; border: none; cursor: pointer; font-family: 'Cairo'; font-weight: bold; transition: 0.3s; }
+        .btn-primary { background: #0a5e3a; color: white; }
+        .btn-danger { background: #8b0000; color: white; }
+        .btn-warning { background: #FFD700; color: #1a1e24; }
+        .btn:hover { opacity: 0.9; transform: translateY(-2px); }
+        
+        /* Login Screen */
+        .login-screen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #0f1419; display: flex; justify-content: center; align-items: center; z-index: 9999; }
+        .login-box { background: #1a2533; padding: 40px; border-radius: 30px; width: 90%; max-width: 400px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); border: 1px solid #0a5e3a; }
+        .login-box h2 { color: #FFD700; text-align: center; margin-bottom: 30px; }
+        .login-box input { width: 100%; padding: 15px; margin: 10px 0; border-radius: 15px; border: 1px solid #0a5e3a; background: #0f1419; color: white; font-family: 'Cairo'; font-size: 1rem; }
+        .login-box button { width: 100%; padding: 15px; background: #0a5e3a; color: white; border: none; border-radius: 15px; font-size: 1.2rem; cursor: pointer; margin-top: 20px; }
+        .error-msg { color: #ff6b6b; text-align: center; margin-top: 15px; }
+        
+        /* Dashboard Content */
+        .dashboard { display: none; }
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin-bottom: 30px; }
+        .stat-card { background: #1a2533; padding: 25px; border-radius: 20px; border-right: 5px solid #0a5e3a; box-shadow: 0 5px 15px rgba(0,0,0,0.3); }
+        .stat-card i { font-size: 2.5rem; color: #FFD700; margin-bottom: 15px; }
+        .stat-card h3 { font-size: 1rem; opacity: 0.8; }
+        .stat-card .number { font-size: 2.5rem; font-weight: bold; color: #0a5e3a; }
+        
+        /* Control Panels */
+        .control-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); gap: 25px; margin-top: 30px; }
+        .control-panel { background: #1a2533; border-radius: 20px; padding: 25px; box-shadow: 0 5px 15px rgba(0,0,0,0.3); }
+        .control-panel h3 { color: #FFD700; margin-bottom: 20px; padding-bottom: 10px; border-bottom: 1px solid #0a5e3a; display: flex; align-items: center; gap: 10px; }
+        .control-item { margin-bottom: 20px; }
+        .control-item label { display: block; margin-bottom: 8px; opacity: 0.9; }
+        .control-item input, .control-item textarea, .control-item select { width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #0a5e3a; background: #0f1419; color: white; font-family: 'Cairo'; }
+        .control-item textarea { min-height: 100px; resize: vertical; }
+        
+        /* Users Table */
+        .users-table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        .users-table th, .users-table td { padding: 15px; text-align: right; border-bottom: 1px solid #2a3a4a; }
+        .users-table th { background: #0a5e3a; color: white; }
+        .users-table tr:hover { background: #1e2a3a; }
+        .action-btn { background: none; border: none; color: #FFD700; cursor: pointer; margin: 0 5px; font-size: 1.1rem; }
+        .action-btn.delete { color: #ff6b6b; }
+        
+        /* Tabs */
+        .tabs { display: flex; gap: 10px; margin-bottom: 30px; flex-wrap: wrap; }
+        .tab-btn { padding: 12px 25px; background: #1a2533; border: none; border-radius: 30px; color: white; cursor: pointer; font-family: 'Cairo'; transition: 0.3s; }
+        .tab-btn.active { background: #0a5e3a; color: white; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        
+        /* Messages */
+        .success-message { background: #0a5e3a; color: white; padding: 15px; border-radius: 10px; margin-bottom: 20px; display: none; }
+        .warning-message { background: #8b0000; color: white; padding: 15px; border-radius: 10px; margin-bottom: 20px; display: none; }
+    </style>
+</head>
+<body>
+
+<!-- شاشة تسجيل الدخول -->
+<div class="login-screen" id="loginScreen">
+    <div class="login-box">
+        <h2><i class="fas fa-lock"></i> دخول المدير</h2>
+        <input type="email" id="adminEmail" placeholder="البريد الإلكتروني" value="">
+        <input type="password" id="adminPassword" placeholder="كلمة المرور" value="">
+        <button onclick="adminLogin()">دخول للوحة التحكم</button>
+        <div class="error-msg" id="loginError"></div>
+        <p style="text-align: center; margin-top: 20px; opacity: 0.7; font-size: 0.9rem;">
+            <a href="index.html" style="color: #0a5e3a;">العودة للرئيسية</a>
+        </p>
+    </div>
+</div>
+
+<!-- لوحة التحكم الرئيسية -->
+<div class="admin-container dashboard" id="dashboard">
+    <div class="admin-header">
+        <h1><i class="fas fa-crown"></i> لوحة التحكم - نور الإسلام</h1>
+        <div class="admin-actions">
+            <button class="btn btn-warning" onclick="window.location.href='index.html'"><i class="fas fa-home"></i> الرئيسية</button>
+            <button class="btn btn-danger" onclick="adminLogout()"><i class="fas fa-sign-out-alt"></i> تسجيل خروج</button>
+        </div>
+    </div>
+    
+    <div class="success-message" id="successMsg"></div>
+    <div class="warning-message" id="warningMsg"></div>
+    
+    <!-- الإحصائيات -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <i class="fas fa-users"></i>
+            <h3>إجمالي المستخدمين</h3>
+            <div class="number" id="totalUsers">0</div>
+        </div>
+        <div class="stat-card">
+            <i class="fas fa-quran"></i>
+            <h3>السور المضافة</h3>
+            <div class="number">114</div>
+        </div>
+        <div class="stat-card">
+            <i class="fas fa-book-open"></i>
+            <h3>الأذكار</h3>
+            <div class="number" id="totalAzkar">0</div>
+        </div>
+        <div class="stat-card">
+            <i class="fas fa-calendar"></i>
+            <h3>زيارات اليوم</h3>
+            <div class="number" id="todayVisits">0</div>
+        </div>
+    </div>
+    
+    <!-- التبويبات -->
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('users')"><i class="fas fa-users"></i> إدارة المستخدمين</button>
+        <button class="tab-btn" onclick="switchTab('azkar')"><i class="fas fa-book-open"></i> إدارة الأذكار</button>
+        <button class="tab-btn" onclick="switchTab('stories')"><i class="fas fa-users"></i> قصص الأنبياء</button>
+        <button class="tab-btn" onclick="switchTab('history')"><i class="fas fa-landmark"></i> التاريخ الإسلامي</button>
+        <button class="tab-btn" onclick="switchTab('settings')"><i class="fas fa-cog"></i> إعدادات الموقع</button>
+        <button class="tab-btn" onclick="switchTab('announcements')"><i class="fas fa-bullhorn"></i> الإعلانات</button>
+    </div>
+    
+    <!-- تبويب المستخدمين -->
+    <div class="tab-content active" id="usersTab">
+        <div class="control-panel">
+            <h3><i class="fas fa-users-cog"></i> إدارة المستخدمين</h3>
+            <table class="users-table" id="usersTable">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>الاسم</th>
+                        <th>البريد الإلكتروني</th>
+                        <th>الدور</th>
+                        <th>تاريخ التسجيل</th>
+                        <th>إجراءات</th>
+                    </tr>
+                </thead>
+                <tbody id="usersTableBody"></tbody>
+            </table>
+        </div>
+    </div>
+    
+    <!-- تبويب الأذكار -->
+    <div class="tab-content" id="azkarTab">
+        <div class="control-grid">
+            <div class="control-panel">
+                <h3><i class="fas fa-plus-circle"></i> إضافة ذكر جديد</h3>
+                <div class="control-item">
+                    <label>القسم</label>
+                    <select id="azkarCategory">
+                        <option value="morning">أذكار الصباح</option>
+                        <option value="evening">أذكار المساء</option>
+                        <option value="sleep">أذكار النوم</option>
+                        <option value="wakeup">أذكار الاستيقاظ</option>
+                        <option value="prayer">أذكار بعد الصلاة</option>
+                    </select>
+                </div>
+                <div class="control-item">
+                    <label>نص الذكر</label>
+                    <textarea id="azkarText" placeholder="أدخل نص الذكر..."></textarea>
+                </div>
+                <div class="control-item">
+                    <label>عدد التكرار</label>
+                    <input type="number" id="azkarCount" value="1" min="1">
+                </div>
+                <div class="control-item">
+                    <label>الفضل (اختياري)</label>
+                    <input type="text" id="azkarFadl" placeholder="فضل الذكر...">
+                </div>
+                <button class="btn btn-primary" onclick="addDhikr()"><i class="fas fa-save"></i> حفظ الذكر</button>
+            </div>
+            
+            <div class="control-panel">
+                <h3><i class="fas fa-list"></i> الأذكار الحالية</h3>
+                <div id="azkarList" style="max-height: 400px; overflow-y: auto;"></div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- تبويب قصص الأنبياء -->
+    <div class="tab-content" id="storiesTab">
+        <div class="control-panel">
+            <h3><i class="fas fa-user-plus"></i> إضافة قصة نبي</h3>
+            <div class="control-item">
+                <label>اسم النبي</label>
+                <input type="text" id="prophetName" placeholder="مثال: نوح عليه السلام">
+            </div>
+            <div class="control-item">
+                <label>القصة كاملة</label>
+                <textarea id="prophetStory" placeholder="أدخل القصة كاملة..." style="min-height: 200px;"></textarea>
+            </div>
+            <div class="control-item">
+                <label>الدروس المستفادة</label>
+                <textarea id="prophetLessons" placeholder="الدروس والعبر..."></textarea>
+            </div>
+            <button class="btn btn-primary" onclick="addProphetStory()"><i class="fas fa-save"></i> حفظ القصة</button>
+        </div>
+    </div>
+    
+    <!-- تبويب التاريخ الإسلامي -->
+    <div class="tab-content" id="historyTab">
+        <div class="control-panel">
+            <h3><i class="fas fa-calendar-plus"></i> إضافة حدث تاريخي</h3>
+            <div class="control-item">
+                <label>اسم الحدث</label>
+                <input type="text" id="eventName" placeholder="مثال: غزوة بدر">
+            </div>
+            <div class="control-item">
+                <label>السنة الهجرية</label>
+                <input type="number" id="eventHijriYear" placeholder="مثال: 2">
+            </div>
+            <div class="control-item">
+                <label>وصف الحدث</label>
+                <textarea id="eventDescription" placeholder="تفاصيل الحدث..." style="min-height: 150px;"></textarea>
+            </div>
+            <button class="btn btn-primary" onclick="addHistoryEvent()"><i class="fas fa-save"></i> حفظ الحدث</button>
+        </div>
+    </div>
+    
+    <!-- تبويب الإعدادات -->
+    <div class="tab-content" id="settingsTab">
+        <div class="control-panel">
+            <h3><i class="fas fa-sliders-h"></i> إعدادات الموقع العامة</h3>
+            <div class="control-item">
+                <label>اسم الموقع</label>
+                <input type="text" id="siteName" value="نور الإسلام">
+            </div>
+            <div class="control-item">
+                <label>الوصف</label>
+                <textarea id="siteDescription">موقع إسلامي شامل للقرآن والأذكار والقصص</textarea>
+            </div>
+            <div class="control-item">
+                <label>طريقة حساب مواقيت الصلاة</label>
+                <select id="prayerMethod">
+                    <option value="5">جامعة أم القرى - مكة</option>
+                    <option value="4">رابطة العالم الإسلامي</option>
+                    <option value="3">الهيئة المصرية العامة للمساحة</option>
+                </select>
+            </div>
+            <div class="control-item">
+                <label>تفعيل الوضع الليلي افتراضياً</label>
+                <select id="defaultDarkMode">
+                    <option value="false">لا</option>
+                    <option value="true">نعم</option>
+                </select>
+            </div>
+            <button class="btn btn-primary" onclick="saveSettings()"><i class="fas fa-save"></i> حفظ الإعدادات</button>
+            <button class="btn btn-warning" onclick="resetSiteData()" style="margin-right: 10px;"><i class="fas fa-undo"></i> إعادة ضبط البيانات</button>
+        </div>
+    </div>
+    
+    <!-- تبويب الإعلانات -->
+    <div class="tab-content" id="announcementsTab">
+        <div class="control-panel">
+            <h3><i class="fas fa-bullhorn"></i> إرسال إعلان للمستخدمين</h3>
+            <div class="control-item">
+                <label>عنوان الإعلان</label>
+                <input type="text" id="announcementTitle" placeholder="عنوان الإعلان">
+            </div>
+            <div class="control-item">
+                <label>نص الإعلان</label>
+                <textarea id="announcementText" placeholder="نص الإعلان الذي سيظهر للمستخدمين..." style="min-height: 150px;"></textarea>
+            </div>
+            <div class="control-item">
+                <label>نوع الإعلان</label>
+                <select id="announcementType">
+                    <option value="info">معلومة</option>
+                    <option value="success">إنجاز</option>
+                    <option value="warning">تنبيه</option>
+                    <option value="important">مهم</option>
+                </select>
+            </div>
+            <button class="btn btn-primary" onclick="sendAnnouncement()"><i class="fas fa-paper-plane"></i> إرسال الإعلان</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ========== بيانات المدير الثابتة ==========
+    const ADMIN_EMAIL = "mmmk81667@gmail.com";
+    const ADMIN_PASS = "mkopmkop";
+    
+    // ========== التحقق من تسجيل الدخول ==========
+    function checkAuth() {
+        const isLoggedIn = localStorage.getItem('adminLoggedIn');
+        if (isLoggedIn === 'true') {
+            document.getElementById('loginScreen').style.display = 'none';
+            document.getElementById('dashboard').style.display = 'block';
+            loadDashboardData();
+        } else {
+            document.getElementById('loginScreen').style.display = 'flex';
+            document.getElementById('dashboard').style.display = 'none';
+        }
+    }
+    
+    function adminLogin() {
+        const email = document.getElementById('adminEmail').value;
+        const password = document.getElementById('adminPassword').value;
+        
+        if (email === ADMIN_EMAIL && password === ADMIN_PASS) {
+            localStorage.setItem('adminLoggedIn', 'true');
+            document.getElementById('loginScreen').style.display = 'none';
+            document.getElementById('dashboard').style.display = 'block';
+            loadDashboardData();
+            showSuccess('تم تسجيل الدخول بنجاح! مرحباً بك في لوحة التحكم');
+        } else {
+            document.getElementById('loginError').innerText = '❌ البريد الإلكتروني أو كلمة المرور غير صحيحة';
+        }
+    }
+    
+    function adminLogout() {
+        localStorage.removeItem('adminLoggedIn');
+        document.getElementById('loginScreen').style.display = 'flex';
+        document.getElementById('dashboard').style.display = 'none';
+        document.getElementById('adminEmail').value = '';
+        document.getElementById('adminPassword').value = '';
+        document.getElementById('loginError').innerText = '';
+    }
+    
+    // ========== تحميل بيانات اللوحة ==========
+    function loadDashboardData() {
+        loadUsers();
+        loadAzkarList();
+        updateStats();
+        trackVisit();
+    }
+    
+    function updateStats() {
+        const users = JSON.parse(localStorage.getItem('usersDB')) || [];
+        const azkar = JSON.parse(localStorage.getItem('azkarDB')) || [];
+        const visits = JSON.parse(localStorage.getItem('siteVisits')) || { today: 0, total: 0 };
+        
+        document.getElementById('totalUsers').innerText = users.length;
+        document.getElementById('totalAzkar').innerText = azkar.length;
+        document.getElementById('todayVisits').innerText = visits.today || 0;
+    }
+    
+    function trackVisit() {
+        let visits = JSON.parse(localStorage.getItem('siteVisits')) || { today: 0, total: 0, lastDate: '' };
+        const today = new Date().toDateString();
+        
+        if (visits.lastDate !== today) {
+            visits.today = 1;
+            visits.lastDate = today;
+        } else {
+            visits.today++;
+        }
+        visits.total++;
+        localStorage.setItem('siteVisits', JSON.stringify(visits));
+        updateStats();
+    }
+    
+    // ========== إدارة المستخدمين ==========
+    function loadUsers() {
+        const users = JSON.parse(localStorage.getItem('usersDB')) || [];
+        const tbody = document.getElementById('usersTableBody');
+        tbody.innerHTML = '';
+        
+        users.forEach((user, index) => {
+            if (user.email !== ADMIN_EMAIL) { // لا يظهر المدير في القائمة
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${index + 1}</td>
+                    <td>${user.name || 'غير محدد'}</td>
+                    <td>${user.email}</td>
+                    <td>${user.role === 'admin' ? 'مدير' : 'مستخدم'}</td>
+                    <td>${user.registeredAt || 'غير معروف'}</td>
+                    <td>
+                        <button class="action-btn" onclick="editUser('${user.email}')"><i class="fas fa-edit"></i></button>
+                        <button class="action-btn delete" onclick="deleteUser('${user.email}')"><i class="fas fa-trash"></i></button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            }
+        });
+    }
+    
+    function deleteUser(email) {
+        if (confirm('هل أنت متأكد من حذف هذا المستخدم؟')) {
+            let users = JSON.parse(localStorage.getItem('usersDB')) || [];
+            users = users.filter(u => u.email !== email);
+            localStorage.setItem('usersDB', JSON.stringify(users));
+            loadUsers();
+            updateStats();
+            showSuccess('تم حذف المستخدم بنجاح');
+        }
+    }
+    
+    function editUser(email) {
+        let users = JSON.parse(localStorage.getItem('usersDB')) || [];
+        const user = users.find(u => u.email === email);
+        if (user) {
+            const newName = prompt('تعديل الاسم:', user.name);
+            if (newName) {
+                user.name = newName;
+                localStorage.setItem('usersDB', JSON.stringify(users));
+                loadUsers();
+                showSuccess('تم تحديث بيانات المستخدم');
+            }
+        }
+    }
+    
+    // ========== إدارة الأذكار ==========
+    function addDhikr() {
+        const category = document.getElementById('azkarCategory').value;
+        const text = document.getElementById('azkarText').value;
+        const count = document.getElementById('azkarCount').value;
+        const fadl = document.getElementById('azkarFadl').value;
+        
+        if (!text) {
+            showWarning('الرجاء إدخال نص الذكر');
+            return;
+        }
+        
+        let azkar = JSON.parse(localStorage.getItem('azkarDB')) || [];
+        azkar.push({
+            id: Date.now(),
+            category,
+            text,
+            count: parseInt(count),
+            fadl,
+            addedAt: new Date().toLocaleDateString('ar-EG')
+        });
+        
+        localStorage.setItem('azkarDB', JSON.stringify(azkar));
+        document.getElementById('azkarText').value = '';
+        document.getElementById('azkarCount').value = '1';
+        document.getElementById('azkarFadl').value = '';
+        loadAzkarList();
+        updateStats();
+        showSuccess('تم إضافة الذكر بنجاح');
+    }
+    
+    function loadAzkarList() {
+        const azkar = JSON.parse(localStorage.getItem('azkarDB')) || [];
+        const container = document.getElementById('azkarList');
+        container.innerHTML = '';
+        
+        azkar.forEach(dhikr => {
+            const div = document.createElement('div');
+            div.style.cssText = 'padding: 15px; border-bottom: 1px solid #2a3a4a;';
+            div.innerHTML = `
+                <strong>${dhikr.text}</strong><br>
+                <small>القسم: ${dhikr.category} | التكرار: ${dhikr.count} | ${dhikr.addedAt}</small>
+                <div style="margin-top: 5px;">
+                    <button class="action-btn" onclick="deleteDhikr(${dhikr.id})"><i class="fas fa-trash"></i></button>
+                </div>
+            `;
+            container.appendChild(div);
+        });
+    }
+    
+    function deleteDhikr(id) {
+        let azkar = JSON.parse(localStorage.getItem('azkarDB')) || [];
+        azkar = azkar.filter(d => d.id !== id);
+        localStorage.setItem('azkarDB', JSON.stringify(azkar));
+        loadAzkarList();
+        updateStats();
+        showSuccess('تم حذف الذكر');
+    }
+    
+    // ========== قصص الأنبياء ==========
+    function addProphetStory() {
+        const name = document.getElementById('prophetName').value;
+        const story = document.getElementById('prophetStory').value;
+        const lessons = document.getElementById('prophetLessons').value;
+        
+        if (!name || !story) {
+            showWarning('الرجاء إدخال اسم النبي والقصة');
+            return;
+        }
+        
+        let stories = JSON.parse(localStorage.getItem('prophetStories')) || [];
+        stories.push({
+            id: Date.now(),
+            name,
+            story,
+            lessons,
+            addedAt: new Date().toLocaleDateString('ar-EG')
+        });
+        
+        localStorage.setItem('prophetStories', JSON.stringify(stories));
+        document.getElementById('prophetName').value = '';
+        document.getElementById('prophetStory').value = '';
+        document.getElementById('prophetLessons').value = '';
+        showSuccess('تم حفظ قصة النبي بنجاح');
+    }
+    
+    // ========== التاريخ الإسلامي ==========
+    function addHistoryEvent() {
+        const name = document.getElementById('eventName').value;
+        const year = document.getElementById('eventHijriYear').value;
+        const desc = document.getElementById('eventDescription').value;
+        
+        if (!name || !year || !desc) {
+            showWarning('الرجاء ملء جميع الحقول');
+            return;
+        }
+        
+        let events = JSON.parse(localStorage.getItem('historyEvents')) || [];
+        events.push({
+            id: Date.now(),
+            name,
+            year: parseInt(year),
+            description: desc,
+            addedAt: new Date().toLocaleDateString('ar-EG')
+        });
+        
+        localStorage.setItem('historyEvents', JSON.stringify(events));
+        document.getElementById('eventName').value = '';
+        document.getElementById('eventHijriYear').value = '';
+        document.getElementById('eventDescription').value = '';
+        showSuccess('تم حفظ الحدث التاريخي بنجاح');
+    }
+    
+    // ========== الإعدادات ==========
+    function saveSettings() {
+        const settings = {
+            siteName: document.getElementById('siteName').value,
+            siteDescription: document.getElementById('siteDescription').value,
+            prayerMethod: document.getElementById('prayerMethod').value,
+            defaultDarkMode: document.getElementById('defaultDarkMode').value
+        };
+        localStorage.setItem('siteSettings', JSON.stringify(settings));
+        showSuccess('تم حفظ الإعدادات بنجاح');
+    }
+    
+    function resetSiteData() {
+        if (confirm('تحذير: سيتم مسح جميع بيانات الموقع (المستخدمين، الأذكار، القصص). هل أنت متأكد؟')) {
+            localStorage.clear();
+            ensureAdminExists();
+            showSuccess('تم إعادة ضبط البيانات. المدير محفوظ.');
+            loadDashboardData();
+        }
+    }
+    
+    function ensureAdminExists() {
+        let users = JSON.parse(localStorage.getItem('usersDB')) || [];
+        if (!users.find(u => u.email === ADMIN_EMAIL)) {
+            users.push({
+                name: "مدير النظام",
+                email: ADMIN_EMAIL,
+                password: ADMIN_PASS,
+                role: "admin",
+                registeredAt: new Date().toLocaleDateString('ar-EG')
+            });
+            localStorage.setItem('usersDB', JSON.stringify(users));
+        }
+    }
+    
+    // ========== الإعلانات ==========
+    function sendAnnouncement() {
+        const title = document.getElementById('announcementTitle').value;
+        const text = document.getElementById('announcementText').value;
+        const type = document.getElementById('announcementType').value;
+        
+        if (!title || !text) {
+            showWarning('الرجاء إدخال عنوان ونص الإعلان');
+            return;
+        }
+        
+        let announcements = JSON.parse(localStorage.getItem('announcements')) || [];
+        announcements.push({
+            id: Date.now(),
+            title,
+            text,
+            type,
+            date: new Date().toLocaleDateString('ar-EG'),
+            active: true
+        });
+        
+        localStorage.setItem('announcements', JSON.stringify(announcements));
+        document.getElementById('announcementTitle').value = '';
+        document.getElementById('announcementText').value = '';
+        showSuccess('تم إرسال الإعلان وسيظهر للمستخدمين');
+    }
+    
+    // ========== التبويبات ==========
+    function switchTab(tabName) {
+        document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+        
+        event.target.classList.add('active');
+        document.getElementById(tabName + 'Tab').classList.add('active');
+    }
+    
+    // ========== رسائل التنبيه ==========
+    function showSuccess(msg) {
+        const el = document.getElementById('successMsg');
+        el.innerText = '✅ ' + msg;
+        el.style.display = 'block';
+        setTimeout(() => el.style.display = 'none', 3000);
+    }
+    
+    function showWarning(msg) {
+        const el = document.getElementById('warningMsg');
+        el.innerText = '⚠️ ' + msg;
+        el.style.display = 'block';
+        setTimeout(() => el.style.display = 'none', 3000);
+    }
+    
+    // ========== التهيئة ==========
+    window.onload = function() {
+        ensureAdminExists();
+        checkAuth();
+    };
+</script>
+
+</body>
+</html>
